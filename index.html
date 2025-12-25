@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rayan's Birthday Battle 🎁🔥</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #0f0c29, #302b63, #24243e);
+    color: white;
+    overflow: hidden;
+}
+
+.screen {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+}
+
+h1 { margin: 5px 0; }
+p { opacity: 0.9; }
+
+button {
+    padding: 12px 22px;
+    border-radius: 14px;
+    border: none;
+    background: gold;
+    color: black;
+    font-weight: bold;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.hidden { display: none; }
+
+/* Gift */
+#gift {
+    font-size: 4.8rem;
+    position: absolute;
+    cursor: pointer;
+    filter: drop-shadow(0 0 15px gold);
+    transition: transform 0.1s;
+}
+
+/* HUD */
+.hud {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.bar {
+    height: 12px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, gold, orange);
+}
+
+.confetti {
+    position: fixed;
+    top: -10px;
+    font-size: 1.3rem;
+    animation: fall 3s linear forwards;
+}
+
+@keyframes fall {
+    to { transform: translateY(120vh) rotate(360deg); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Tutorial -->
+<div class="screen" id="tutorial">
+    <div class="card">
+        <h1>🎉 Birthday Battle 🎉</h1>
+        <p><b>Mission:</b><br>
+        Tap the moving gift 🎁<br>
+        Build combo ⚡<br>
+        Fill power before time ends ⏱️<br>
+        Earn a RANK 🏆</p>
+        <button onclick="startGame()">Start</button>
+    </div>
+</div>
+
+<!-- Game -->
+<div class="screen hidden" id="game">
+    <div class="card">
+        <h1>🎁 TAP FAST!</h1>
+        <div class="hud">
+            <span>⚡ Power: <span id="powerText">0%</span></span>
+            <span>🔥 Combo: <span id="comboText">0</span></span>
+            <span>⏱️ <span id="timeText">10</span>s</span>
+        </div>
+
+        <div class="bar"><div class="fill" id="bar"></div></div>
+        <p>Catch the gift!</p>
+    </div>
+    <div id="gift">🎁</div>
+</div>
+
+<!-- Result -->
+<div class="screen hidden" id="result">
+    <div class="card">
+        <h1>🏆 RESULT</h1>
+        <p id="rankText"></p>
+        <h3>🎂 Happy 15th Birthday Rayan!</h3>
+        <button onclick="restart()">Play Again</button>
+
+        <h3>📊 Leaderboard</h3>
+        <div id="leaderboard"></div>
+    </div>
+</div>
+
+<script>
+let power = 0;
+let combo = 0;
+let timeLeft = 10;
+let timer;
+
+const gift = document.getElementById("gift");
+const bar = document.getElementById("bar");
+const powerText = document.getElementById("powerText");
+const comboText = document.getElementById("comboText");
+const timeText = document.getElementById("timeText");
+
+function startGame() {
+    document.getElementById("tutorial").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+    moveGift();
+    timer = setInterval(countdown, 1000);
+}
+
+function countdown() {
+    timeLeft--;
+    timeText.textContent = timeLeft;
+    if (timeLeft <= 0) endGame();
+}
+
+gift.addEventListener("click", () => {
+    combo++;
+    power += 4 + combo;
+    if (power > 100) power = 100;
+
+    bar.style.width = power + "%";
+    powerText.textContent = power + "%";
+    comboText.textContent = combo;
+
+    spawnConfetti();
+    moveGift();
+
+    if (power >= 100) endGame();
+});
+
+function moveGift() {
+    gift.style.left = Math.random() * 70 + 15 + "vw";
+    gift.style.top = Math.random() * 60 + 20 + "vh";
+}
+
+function endGame() {
+    clearInterval(timer);
+    document.getElementById("game").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+
+    let rank = "🎉 Beginner";
+    if (power >= 60) rank = "🔥 Skilled";
+    if (power >= 90) rank = "⚡ Elite";
+    if (power >= 100 && timeLeft > 3) rank = "👑 LEGEND";
+
+    document.getElementById("rankText").innerHTML =
+        `<b>Your Rank:</b><br>${rank}<br><br>Power: ${power}%`;
+
+    saveScore(rank, power);
+    showLeaderboard();
+}
+
+function saveScore(rank, score) {
+    let scores = JSON.parse(localStorage.getItem("rayanScores")) || [];
+    scores.push({ rank, score });
+    scores.sort((a,b) => b.score - a.score);
+    scores = scores.slice(0,5);
+    localStorage.setItem("rayanScores", JSON.stringify(scores));
+}
+
+function showLeaderboard() {
+    let scores = JSON.parse(localStorage.getItem("rayanScores")) || [];
+    let html = "";
+    scores.forEach((s,i) => {
+        html += `${i+1}. ${s.rank} — ${s.score}%<br>`;
+    });
+    document.getElementById("leaderboard").innerHTML = html || "No scores yet";
+}
+
+function restart() {
+    location.reload();
+}
+
+function spawnConfetti() {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.textContent = "🎉";
+    c.style.left = Math.random() * 100 + "vw";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+}
+</script>
+
+</body>
+  </html>
